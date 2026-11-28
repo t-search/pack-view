@@ -38,6 +38,11 @@
     padding-bottom:env(safe-area-inset-bottom);
   }
   #app{max-width:480px;margin:0 auto;min-height:100vh;display:flex;flex-direction:column;}
+  /* 紹介ページから来た人にだけ出す「紹介ページに戻る」帯 */
+  #introBack{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 14px 2px;padding:8px 6px 8px 14px;background:var(--card);border:1px solid var(--border);border-radius:12px;font-size:14px;}
+  #introBack[hidden]{display:none;}
+  #introBack a{color:var(--accent);text-decoration:none;font-weight:700;}
+  #introBack button{background:none;border:0;color:var(--sub);font-size:20px;line-height:1;padding:2px 10px;cursor:pointer;}
   header{
     padding:18px 20px 10px;
     display:flex;align-items:center;justify-content:space-between;
@@ -304,6 +309,7 @@
 </head>
 <body>
 <div id="app">
+  <div id="introBack" hidden><a href="./intro.html" id="introBackLink">← 紹介ページに戻る</a><button type="button" id="introBackClose" aria-label="閉じる">×</button></div>
   <header>
     <h1><span class="logo-dot"></span>Pack View</h1>
     <div class="header-right">
@@ -488,7 +494,7 @@
       <div class="section-title" style="margin:0 0 10px;font-size:16px;">Pack View ガイド</div>
       <div id="guideList"></div>
       <a class="brand-logo" id="brandLogoBtn" href="https://t-search.github.io/" target="_blank" rel="noopener" aria-label="T-SEARCH のホームページを開く"><span class="bl-row"><span class="bl-t">T</span><span class="bl-s">-SEARCH</span></span></a>
-      <div class="app-ver">ver 2026.11.28b</div>
+      <div class="app-ver">ver 2026.11.29</div>
     </section>
   </main>
 
@@ -2136,6 +2142,31 @@ renderCalendarDow();
 renderHome();
 renderSettings();
 if(!maybeShowIntro()) maybeShowBackupReminder();
+
+/* 紹介ページの「アプリを開いて使ってみる」(?from=intro) から来たときだけ「紹介ページに戻る」帯を出す。
+   目印はすぐアドレスから消す(ホーム画面に追加しても付かない)。印はこの画面を閉じるまでの一時的なもので、記録データには触らない */
+(function(){
+  let show=false;
+  try{
+    const q=new URLSearchParams(location.search);
+    if(q.get('from')==='intro'){
+      sessionStorage.setItem('pvFromIntro','1');
+      history.replaceState(history.state,'',location.pathname+location.hash);
+    }
+    show = sessionStorage.getItem('pvFromIntro')==='1';
+  }catch(_){}
+  const bar=document.getElementById('introBack');
+  if(!bar || !show) return;
+  bar.hidden=false;
+  document.getElementById('introBackClose').addEventListener('click',()=>{
+    bar.hidden=true;
+    try{ sessionStorage.removeItem('pvFromIntro'); }catch(_){}
+  });
+  document.getElementById('introBackLink').addEventListener('click',(e)=>{
+    try{ sessionStorage.removeItem('pvFromIntro'); }catch(_){}
+    if(document.referrer && /\/intro\.html/.test(document.referrer) && history.length>1){ e.preventDefault(); history.back(); }
+  });
+})();
 
 /* register service worker for installability */
 /* updateViaCache:'none' … 新しい版の確認(sw.js)は端末の写しを使わず毎回サーバーから取る */

@@ -32,6 +32,11 @@ h2{font-size:20px;margin:36px 0 6px}
 .h2box{background:var(--accent);color:#06202b;border:2px solid var(--accent);border-radius:14px;padding:10px 14px;text-align:center}
 .hh{display:table;margin:36px auto 6px;text-align:center;font-size:clamp(28px,7vw,36px);font-weight:800;border:4px solid var(--cta);border-radius:18px;padding:2px 28px;line-height:1.4}
 .note{color:var(--sub);font-size:14px;margin:0 0 12px}
+.sanote{border:2px solid var(--cta);border-radius:14px;padding:12px 14px;margin:0 0 16px;background:#fffbeb;font-size:14px;color:var(--text)}
+.sanote p{margin:0 0 8px}
+.sanote[hidden]{display:none}
+.sabtn{font:inherit;font-weight:700;padding:10px 16px;border-radius:12px;border:0;background:var(--cta);color:#1a1205;cursor:pointer}
+.sadone{margin-left:10px;color:var(--sub);font-weight:700}
 .btn{display:block;text-align:center;text-decoration:none;font-weight:800;font-size:clamp(17px,4.6vw,22px);padding:18px 20px;border-radius:16px;background:var(--cta);color:#1a1205;box-shadow:0 6px 18px rgba(245,158,11,.42);letter-spacing:.02em}
 .btn:active{transform:translateY(1px);box-shadow:0 3px 10px rgba(245,158,11,.4)}
 .btn.sub{background:var(--cta);color:#1a1205;border:none;font-weight:800;font-size:clamp(17px,4.6vw,22px)}
@@ -192,9 +197,17 @@ footer a{color:var(--sub);margin:0 8px}
   <div class="lbl" data-sp="使い方はこちら" data-ov="below" data-t="tGuide" data-side="r" data-mode="edge">詳しい使い方はこちら</div>
 </div>
 
-<div style="margin-top:22px"><a class="btn" href="./index.html">アプリを開いて使ってみる（無料）</a></div>
+<div style="margin-top:22px"><a class="btn" href="./index.html?from=intro">アプリを開いて使ってみる（無料）</a></div>
 
 <h2 class="h2box">ホーム画面に追加する</h2>
+
+<!-- ホーム画面のアプリの中でこのページを開いているときだけ出す案内 -->
+<div class="sanote" id="saNote" hidden>
+  <p><b>いまはホーム画面のアプリの中で、このページを開いています。</b>この画面からはホーム画面に追加できません。</p>
+  <p>下のボタンでこのページのアドレスをコピーし、iPhone は Safari、Android は Chrome のアドレス欄に貼り付けて開いてから、追加してください。</p>
+  <button type="button" class="sabtn" id="saCopy">このページのアドレスをコピー</button>
+  <span class="sadone" id="saDone" hidden>コピーしました</span>
+</div>
 
 <div class="tabs" role="tablist">
   <button class="tab" role="tab" aria-selected="true" data-p="p-ios">iPhone</button>
@@ -235,7 +248,7 @@ footer a{color:var(--sub);margin:0 8px}
 
 <footer>
   <a href="tokushoho.html">特定商取引法に基づく表記</a><a href="terms.html">利用規約・プライバシー</a>
-  <p>© T-search<span class="ver">ver 2026.11.28c</span></p>
+  <p>© T-search<span class="ver">ver 2026.11.29</span></p>
 </footer>
 
 </main>
@@ -365,6 +378,21 @@ footer a{color:var(--sub);margin:0 8px}
   }
   tabs.forEach(function(t){t.addEventListener('click',function(){show(t.dataset.p)})});
   if(/Android/i.test(navigator.userAgent)) show('p-and');
+})();
+</script>
+<script>
+/* ホーム画面のアプリ(ウェブアプリ)の中で開いているときだけ、Safari/Chrome で開き直す案内を出す */
+(function(){
+  var sa=false;
+  try{ sa = (window.navigator.standalone===true) || window.matchMedia('(display-mode: standalone)').matches || window.matchMedia('(display-mode: fullscreen)').matches; }catch(e){}
+  var box=document.getElementById('saNote'); if(!box||!sa) return;
+  box.hidden=false;
+  var url=location.origin+location.pathname;
+  document.getElementById('saCopy').addEventListener('click',function(){
+    var done=function(){ document.getElementById('saDone').hidden=false; };
+    if(navigator.clipboard && navigator.clipboard.writeText){ navigator.clipboard.writeText(url).then(done,function(){ window.prompt('このアドレスをコピーしてください',url); }); }
+    else { window.prompt('このアドレスをコピーしてください',url); }
+  });
 })();
 </script>
 </body>
