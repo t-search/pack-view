@@ -1,4 +1,4 @@
-const CACHE = 'packview-v242';
+const CACHE = 'packview-v243';
 const ASSETS = ['./', './index.html', './manifest.json', './icon.png'];
 
 self.addEventListener('install', (e) => {
@@ -17,11 +17,14 @@ self.addEventListener('activate', (e) => {
 const NO_CACHE = ['intro.html', 'tokushoho.html', 'terms.html'];
 
 self.addEventListener('fetch', (e) => {
-  const path = new URL(e.request.url).pathname;
+  const url = new URL(e.request.url);
+  const path = url.pathname;
+  // 画面の読み込み(index.html?from=intro など)は「?」以降を無視して、保存済みの最新版を使う
+  const nav = e.request.mode === 'navigate';
   if (NO_CACHE.some(name => path.endsWith('/' + name)) || /\/intro-[^\/]*\.webp$/.test(path)) return;
   e.respondWith(
-    caches.match(e.request).then(cached => cached || fetch(e.request).then(res => {
-      if(res.ok){
+    caches.match(e.request, nav ? { ignoreSearch: true } : undefined).then(cached => cached || fetch(e.request).then(res => {
+      if(res.ok && !(nav && url.search)){
         const resClone = res.clone();
         caches.open(CACHE).then(c => c.put(e.request, resClone));
       }
