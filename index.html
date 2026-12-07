@@ -494,7 +494,7 @@
       <div class="section-title" style="margin:0 0 10px;font-size:16px;">Pack View ガイド</div>
       <div id="guideList"></div>
       <a class="brand-logo" id="brandLogoBtn" href="https://t-search.github.io/" target="_blank" rel="noopener" aria-label="T-SEARCH のホームページを開く"><span class="bl-row"><span class="bl-t">T</span><span class="bl-s">-SEARCH</span></span></a>
-      <div class="app-ver">ver 2026.11.29c</div>
+      <div class="app-ver">ver 2026.12.07</div>
     </section>
   </main>
 
@@ -2156,7 +2156,10 @@ if(!maybeShowIntro()) maybeShowBackupReminder();
     show = sessionStorage.getItem('pvFromIntro')==='1';
   }catch(_){}
   const bar=document.getElementById('introBack');
-  if(!bar || !show) return;
+  /* Safari・Chrome で開いているときはブラウザの「戻る」があるので出さない。ホーム画面のアプリの中(戻るボタンがない)で開いたときだけ出す */
+  let sa=false;
+  try{ sa = window.navigator.standalone===true || window.matchMedia('(display-mode: standalone)').matches || window.matchMedia('(display-mode: fullscreen)').matches; }catch(_){}
+  if(!bar || !show || !sa) return;
   bar.hidden=false;
   document.getElementById('introBackClose').addEventListener('click',()=>{
     bar.hidden=true;
