@@ -148,6 +148,8 @@ h2{font-size:20px;margin:36px 0 6px}
 .feat li{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:12px 14px}
 .feat li b{color:#b45309}
 .price{font-size:15px;color:var(--sub);margin:10px 0 14px}
+.step{display:flex;align-items:center;gap:10px;font-weight:700;font-size:16px;margin:16px 0 10px}
+.step .stn{flex:0 0 28px;height:28px;border-radius:50%;background:var(--cta);color:#1a1205;font-weight:800;font-size:15px;line-height:28px;text-align:center}
 footer{margin-top:40px;text-align:center;font-size:13px;color:var(--sub)}
 footer a{color:var(--sub);margin:0 8px}
 .ver{margin-left:.8em;font-size:.85em;color:#94a3b8}
@@ -197,7 +199,6 @@ footer a{color:var(--sub);margin:0 8px}
   <div class="lbl" data-sp="使い方はこちら" data-ov="below" data-t="tGuide" data-side="r" data-mode="edge">詳しい使い方はこちら</div>
 </div>
 
-<div style="margin-top:22px"><a class="btn" href="./index.html?from=intro">アプリを開いて使ってみる（無料）</a></div>
 
 <h2 class="h2box">ホーム画面に追加</h2>
 
@@ -209,6 +210,9 @@ footer a{color:var(--sub);margin:0 8px}
   <span class="sadone" id="saDone" hidden>コピーしました</span>
 </div>
 
+<div class="step"><span class="stn">1</span>下のボタンでアプリを開く</div>
+<a class="btn" href="./index.html?from=intro">アプリを開く</a>
+<div class="step" style="margin-top:22px"><span class="stn">2</span>開いた画面でホーム画面に追加</div>
 <div class="tabs" role="tablist">
   <button class="tab" role="tab" aria-selected="true" data-p="p-ios">iPhone</button>
   <button class="tab" role="tab" aria-selected="false" data-p="p-and">Android</button>
@@ -216,16 +220,12 @@ footer a{color:var(--sub);margin:0 8px}
 
 <!-- iPhone：1枚の絵 -->
 <div class="pn" id="p-ios">
-  <p class="note">※ Safari で開いてください（他のブラウザでは追加できません）。</p>
   <img class="addimg" src="img/intro-add-ios.webp" alt="iPhoneでホーム画面に追加する手順：三本線をタップ、共有を選ぶ、ホーム画面に追加、追加" width="604" height="322">
-  <p class="note" style="margin-top:8px">「ウェブアプリとして開く」は、オンのままにしてください。追加すると、ホーム画面にアイコンができます。</p>
 </div>
 
 <!-- Android：1枚の絵 -->
 <div class="pn" id="p-and" hidden>
-  <p class="note">※ Chrome で開いてください。</p>
   <img class="addimg" src="img/intro-add-and.webp" alt="Androidでホーム画面に追加する手順：右上のメニュー、ホーム画面に追加、追加" width="604" height="322">
-  <p class="note" style="margin-top:8px">「アプリをインストール」と出る場合は、それを選びます。追加すると、ホーム画面にアイコンができます。</p>
 </div>
 
 <h2 class="h2box">Pack Viewの機能</h2>
@@ -243,8 +243,6 @@ footer a{color:var(--sub);margin:0 8px}
 </ul>
 <a class="btn sub" style="margin-top:14px" href="https://tsearcher2.gumroad.com/l/hgvcdh">プレミアムキーを購入する（500円）</a>
 <p class="price" style="margin:12px 0 0">ご購入後、アプリの「設定」→「プレミアム機能」にキーを入力してください。</p>
-
-<p class="note" style="margin-top:24px">記録は、お使いのスマートフォンの中に保存されます。機種変更の前には、設定画面からバックアップを取ってください。</p>
 
 <footer>
   <a href="tokushoho.html">特定商取引法に基づく表記</a><a href="terms.html">利用規約・プライバシー</a>
