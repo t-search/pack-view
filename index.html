@@ -383,7 +383,7 @@
     <section class="view" id="view-stats">
       <div class="card" id="statsLocked" style="display:none;">
         <div class="section-title" style="margin:0 0 10px">統計タブはプレミアム機能です</div>
-        <div class="check-line">設定画面でライセンスキーを認証すると使えるようになります。</div>
+        <div class="check-line">設定の「プレミアム機能」から購入できます。</div>
         <button id="statsLockedSettingsBtn" style="margin-top:12px;width:100%;padding:12px 0;border-radius:12px;font-size:13px;font-weight:800;letter-spacing:.03em;border:1px solid var(--border);background:var(--card2);color:var(--text-card);">設定を開く</button>
       </div>
       <div id="statsContent">
@@ -457,14 +457,25 @@
       <div class="card" style="border:1px solid var(--warn);">
         <div class="section-title" style="margin:0 0 10px">プレミアム機能</div>
         <div id="premiumActive" style="display:none;color:var(--warn);" class="check-line">✓ プレミアム機能が有効です(カラーテーマ・統計タブ・last tapの履歴が使えます)</div>
+        <div id="premiumKeyBox" style="display:none;margin-top:10px;">
+          <div id="premiumKeyText" style="font-size:14px;font-weight:800;word-break:break-all;color:var(--text-card);"></div>
+          <div class="check-line" style="margin-top:4px;">機種変更のときに使います。控えておいてください。</div>
+          <button id="premiumKeyCopy" style="margin-top:8px;padding:10px 16px;border-radius:10px;border:1px solid var(--border);background:var(--card2);color:var(--text-card);font-size:13px;font-weight:800;">キーをコピー</button>
+        </div>
         <div id="premiumLocked">
-          <div class="check-line">ライセンスキーを入力すると、カラーテーマ、統計タブ、last tapの履歴が使えるようになります。</div>
+          <div class="check-line">カラーテーマ、統計タブ、last tapの履歴が使えるようになります。</div>
+          <button id="premiumBuyBtn" style="margin-top:12px;width:100%;padding:13px 0;border-radius:12px;border:0;background:var(--warn);color:#1a1205;font-size:14px;font-weight:800;">購入する（買い切り 500円）</button>
+          <div class="check-line" style="margin-top:8px;">支払いページ（Stripe）が開きます。支払いが済んだらPack Viewに戻ってください。自動で有効になります。</div>
+          <div id="premiumWait" style="display:none;margin-top:10px;align-items:center;gap:8px;">
+            <span class="check-line" style="margin:0;flex:1;color:var(--warn);">お支払いの確認中です</span>
+            <button id="premiumClaimBtn" style="padding:8px 14px;border-radius:10px;border:1px solid var(--border);background:var(--card2);color:var(--text-card);font-size:13px;font-weight:800;white-space:nowrap;">確認する</button>
+          </div>
+          <div class="check-line" style="margin-top:16px;">キーをお持ちの方</div>
           <div style="display:flex;gap:8px;margin-top:10px;">
-            <input type="text" id="licenseKeyInput" placeholder="ライセンスキー" style="flex:1;padding:10px 12px;border-radius:10px;border:1px solid var(--border);background:var(--card2);color:var(--text-card);font-size:13px;">
+            <input type="text" id="licenseKeyInput" placeholder="プレミアムキー" autocomplete="off" autocapitalize="characters" spellcheck="false" style="flex:1;min-width:0;padding:10px 12px;border-radius:10px;border:1px solid var(--border);background:var(--card2);color:var(--text-card);font-size:13px;">
             <button id="licenseVerifyBtn" style="padding:10px 16px;border-radius:10px;border:1px solid var(--border);background:var(--card2);color:var(--text-card);font-size:13px;font-weight:800;white-space:nowrap;">認証する</button>
           </div>
           <div id="licenseStatus" class="check-line" style="margin-top:8px;"></div>
-          <div class="check-line" style="margin-top:8px;"><a href="https://tsearcher2.gumroad.com/l/hgvcdh" target="_blank" rel="noopener" style="color:var(--warn);">まだ購入していない場合はこちら</a></div>
         </div>
       </div>
       <div class="card">
@@ -494,7 +505,7 @@
       <div class="section-title" style="margin:0 0 10px;font-size:16px;">Pack View ガイド</div>
       <div id="guideList"></div>
       <a class="brand-logo" id="brandLogoBtn" href="https://t-search.github.io/" target="_blank" rel="noopener" aria-label="T-SEARCH のホームページを開く"><span class="bl-row"><span class="bl-t">T</span><span class="bl-s">-SEARCH</span></span></a>
-      <div class="app-ver">ver 2026.12.09</div>
+      <div class="app-ver">ver 2026.12.17</div>
     </section>
   </main>
 
@@ -658,7 +669,8 @@ function fmtHeaderDate(){
 let data = loadData();
 if(location.protocol === 'file:'){
   // ローカルでindex.htmlを直接開いた場合のみ、確認用にプレミアム機能を自動解放する(デプロイ後のhttps環境には影響しない)
-  data.premium = true;
+  // 購入前の画面を確認したいときは、アドレスの最後に ?free を付けて開く
+  data.premium = !location.search.includes('free');
 }
 
 function ensureToday(){
@@ -1734,6 +1746,9 @@ function renderSettings(){
 
   document.getElementById('premiumActive').style.display = data.premium ? '' : 'none';
   document.getElementById('premiumLocked').style.display = data.premium ? 'none' : '';
+  document.getElementById('premiumKeyBox').style.display = (data.premium && data.licenseKey) ? '' : 'none';
+  document.getElementById('premiumKeyText').textContent = data.licenseKey || '';
+  document.getElementById('premiumWait').style.display = (!data.premium && getPayRef()) ? 'flex' : 'none';
 
   const swatchWrap = document.getElementById('themeSwatches');
   document.getElementById('themeLocked').style.display = data.premium ? 'none' : '';
@@ -1756,9 +1771,69 @@ function renderSettings(){
   }
 }
 
-const LICENSE_WORKER_URL = 'https://bitter-fog-4588.tsearch-office.workers.dev/';
+/* ---------- プレミアム ----------
+   購入の流れ(Piece Letterと同じ): 受付番号(ref)を作って支払いページへ渡す → 支払いが済むとStripeがWorkerに知らせ、Workerがキーを作る
+   → アプリに戻ったら、受付番号でキーを受け取る。受付番号は記録データとは別の場所(PAY_REF_KEY)に置く */
+const PAY_URL = 'https://buy.stripe.com/9B69ALcvb25Eedsar55wI02'; // Stripeの支払いページ(本番)
+const PREM_URL = 'https://pack-view-premium.tsearch-office.workers.dev';
+const PAY_REF_KEY = 'packview_pay_ref';
+function getPayRef(){ try{ return localStorage.getItem(PAY_REF_KEY) || ''; }catch(e){ return ''; } }
+function newPayRef(){
+  const A = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789', b = new Uint8Array(24);
+  crypto.getRandomValues(b);
+  let s = ''; for(const x of b) s += A[x % A.length];
+  return s;
+}
+async function premPost(path, body){
+  const res = await fetch(PREM_URL + path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+  return await res.json();
+}
+function activatePremium(key){
+  data.premium = true;
+  data.licenseKey = key;
+  saveData();
+  try{ localStorage.removeItem(PAY_REF_KEY); }catch(e){}
+  renderSettings();
+  applyTheme(data.theme);
+  if(document.getElementById('view-stats').classList.contains('active')) renderStatsView();
+}
+let claiming = false;
+async function claimPremium(quiet){
+  const ref = getPayRef();
+  if(!ref || data.premium || claiming) return;
+  claiming = true;
+  let msg = 'まだ支払いが確認できません。少し待ってからもう一度押してください。';
+  try{
+    const d = await premPost('/claim', { ref });
+    if(d && d.key){ activatePremium(d.key); msg = 'プレミアム機能が有効になりました。'; quiet = false; }
+  }catch(e){ msg = '通信できませんでした。'; }
+  claiming = false;
+  if(!quiet) alert(msg);
+}
+document.getElementById('premiumBuyBtn').addEventListener('click', ()=>{
+  if(!PAY_URL){ alert('準備中です'); return; }
+  let ref = getPayRef();
+  if(!ref){ ref = newPayRef(); localStorage.setItem(PAY_REF_KEY, ref); }
+  const url = PAY_URL + '?client_reference_id=' + encodeURIComponent(ref) + '&locale=ja';
+  if(!window.open(url, '_blank')) location.href = url;
+  renderSettings();
+});
+document.getElementById('premiumClaimBtn').addEventListener('click', ()=> claimPremium(false));
+document.getElementById('premiumKeyCopy').addEventListener('click', async ()=>{
+  const b = document.getElementById('premiumKeyCopy');
+  try{ await navigator.clipboard.writeText(data.licenseKey); b.textContent = 'コピーしました'; setTimeout(()=>{ b.textContent = 'キーをコピー'; }, 2000); }catch(e){}
+});
+// 支払いページから戻ってきたとき・アプリを開いたときに、キーを受け取りにいく
+document.addEventListener('visibilitychange', ()=>{ if(document.visibilityState === 'visible') claimPremium(true); });
+claimPremium(true);
+
+const LICENSE_WORKER_URL = 'https://bitter-fog-4588.tsearch-office.workers.dev/'; // Gumroadで買った人のキーの確認用(残しておく)
 async function verifyLicenseKey(key){
   try{
+    if(/^PV-/i.test(key)){ // Stripeで買ったキー
+      const d = await premPost('/check', { key });
+      return d && d.ok ? { success: true, key: d.key } : { success: false, message: 'このキーは確認できませんでした。入力をお確かめください。' };
+    }
     const res = await fetch(LICENSE_WORKER_URL, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -1778,7 +1853,7 @@ document.getElementById('licenseVerifyBtn').addEventListener('click', async ()=>
   const btn = document.getElementById('licenseVerifyBtn');
   const key = input.value.trim();
   if(!key){
-    statusEl.innerHTML = '<span style="color:var(--danger)">ライセンスキーを入力してください</span>';
+    statusEl.innerHTML = '<span style="color:var(--danger)">プレミアムキーを入力してください</span>';
     return;
   }
   btn.disabled = true;
@@ -1786,12 +1861,8 @@ document.getElementById('licenseVerifyBtn').addEventListener('click', async ()=>
   const result = await verifyLicenseKey(key);
   btn.disabled = false;
   if(result && result.success){
-    data.premium = true;
-    data.licenseKey = key;
-    saveData();
-    renderSettings();
-    applyTheme(data.theme);
-    if(document.getElementById('view-stats').classList.contains('active')) renderStatsView();
+    statusEl.innerHTML = '';
+    activatePremium(result.key || key);
   } else {
     statusEl.innerHTML = `<span style="color:var(--danger)">${(result && result.message) || '認証に失敗しました'}</span>`;
   }
@@ -1846,8 +1917,9 @@ document.getElementById('allResetBtn').addEventListener('click', ()=>{
   if(!ok1) return;
   const ok2 = confirm('もう一度確認します。オールリセットを実行しますか？この操作は元に戻せません。');
   if(!ok2) return;
+  const keep = { premium: !!data.premium, licenseKey: data.licenseKey || '' }; // 購入済みのプレミアムは消さない
   localStorage.removeItem(STORAGE_KEY);
-  data = { packSize: 20, days: {}, activePackSize: null, activePackTaps: 0, dailyGoal: 20, dayStartHour: 0, pricePerPack: 0, theme: 'dark' };
+  data = { ...keep, packSize: 20, days: {}, activePackSize: null, activePackTaps: 0, dailyGoal: 20, dayStartHour: 0, pricePerPack: 0, theme: 'dark' };
   saveData();
   currentModalDayKey = null;
   renderHome();
@@ -1913,6 +1985,7 @@ document.getElementById('backupImportInput').addEventListener('change', (e)=>{
     if(!ok1) return;
     const ok2 = confirm('もう一度確認します。今のデータは失われます。復元を実行しますか？');
     if(!ok2) return;
+    if(data.premium && !parsed.premium){ parsed.premium = true; parsed.licenseKey = data.licenseKey || ''; } // 購入前のバックアップを戻しても、プレミアムは消さない
     data = parsed;
     saveData();
     currentModalDayKey = null;
@@ -2037,7 +2110,7 @@ const INTRO_PAGES = [
   { t: 'カレンダー', ic: '▦', b: 'カレンダーでは今月の喫煙状況、月間記録、喫煙本数グラフなどを確認することができます。\n\n・日付には該当日の喫煙本数が表示されます。目標本数を超過した日は赤で表示されます。\n・日付をタップすると該当日の喫煙本数とメモを編集できます。（本日以降はメモのみ編集できます）\n・カレンダーをスワイプすると表示月が変わります。[[td]]で今月が表示されます。' },
   { t: '統計（プレミアム機能）', ic: 'Σ', b: '統計ではサマリー、週間・月間の喫煙本数グラフ（スクロールすると過去データも確認でき、各最小平均には王冠が表示されます）、記録などを確認することができます。' },
   { t: 'メモ', ic: '✎', b: 'メモはカレンダーメモとプライベートメモをタップで切替えて使用できます。\n\n・カレンダーメモ  カレンダーの各日付メモの一覧です。タップすると編集、削除できます。\n・プライベートメモ  [[mp]]で新規書込みできます。[[hd]]をドラッグすると並べ替えできます。' },
-  { t: '設定', ic: '☰', b: '設定にはPack Viewを快適に使用していただくための様々な機能があります。\n\n@@GROUP\n・1日の開始時間\n・1パックあたりの本数\n・1パックあたりの価格（円）\n・1日の目標本数\n@@END アプリの条件設定ができます。\n　（設定を変更すると過去記録にも反映されます）\n・プレミアム機能  ライセンスキーを入力すると、カラーテーマ、統計タブ、last tapの履歴が使えるようになります。\n・カラーテーマ（プレミアム機能）  画面の配色を変更できます。\n・オールリセット  アプリデータの取り扱いについて説明しています。\n・バックアップ  アプリデータのバックアップについて説明しています。' },
+  { t: '設定', ic: '☰', b: '設定にはPack Viewを快適に使用していただくための様々な機能があります。\n\n@@GROUP\n・1日の開始時間\n・1パックあたりの本数\n・1パックあたりの価格（円）\n・1日の目標本数\n@@END アプリの条件設定ができます。\n　（設定を変更すると過去記録にも反映されます）\n・プレミアム機能  購入すると（買い切り500円）、カラーテーマ、統計タブ、last tapの履歴が使えるようになります。\n・カラーテーマ（プレミアム機能）  画面の配色を変更できます。\n・オールリセット  アプリデータの取り扱いについて説明しています。\n・バックアップ  アプリデータのバックアップについて説明しています。' },
   { t: 'バックアップのお願い', nonum: true, warn: 'バックアップ', ic: '<svg viewBox="0 0 24 24" width="1.05em" height="1.05em" fill="none" stroke="currentColor" stroke-width="2.4" style="vertical-align:-.15em;color:var(--ok);filter:drop-shadow(0 0 4px var(--ok));"><circle cx="12" cy="12" r="9.5"/><circle cx="12" cy="12" r="4.5"/></svg>', b: 'バックアップはあなたのデータを守ります。\n・機種変更\n・アプリの削除\n・オールリセット\nなどに影響を受けません。アプリ上でデータは復元されます。' }
 ];
 const GUIDE_ICONS = {
