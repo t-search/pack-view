@@ -505,7 +505,7 @@
       <div class="section-title" style="margin:0 0 10px;font-size:16px;">Pack View ガイド</div>
       <div id="guideList"></div>
       <a class="brand-logo" id="brandLogoBtn" href="https://t-search.github.io/" target="_blank" rel="noopener" aria-label="T-SEARCH のホームページを開く"><span class="bl-row"><span class="bl-t">T</span><span class="bl-s">-SEARCH</span></span></a>
-      <div class="app-ver">ver 2026.12.21</div>
+      <div class="app-ver">ver 2026.12.21b</div>
     </section>
   </main>
 
@@ -1126,7 +1126,8 @@ function drawSimpleBarChart(el, values, labels, valueFormatter, maxOverride, thr
     if(thresholds === undefined || thresholds === null) return 0;
     return Array.isArray(thresholds) ? (thresholds[i] || 0) : thresholds;
   };
-  const maxV = maxOverride || Math.max(1, ...values, goalLineValue || 0);
+  const goalSteps = Array.isArray(goalLineValue) ? goalLineValue : null;
+  const maxV = maxOverride || Math.max(1, ...values, ...(goalSteps ? goalSteps.map(g => g || 0) : [goalLineValue || 0]));
   let bars = '';
   let labelEls = '';
   let valueEls = '';
@@ -1177,7 +1178,19 @@ function drawSimpleBarChart(el, values, labels, valueFormatter, maxOverride, thr
   const barsRightEdge = (n - 1) * slotPx + padL + barW;
   const axisLine = `<line class="chart-axis-line" x1="${padL}" y1="${H-padB}" x2="${barsRightEdge.toFixed(1)}" y2="${H-padB}" stroke="var(--accent)" stroke-width="1"></line>`;
   let goalLine = '';
-  if(goalLineValue){
+  if(goalSteps){
+    // 月ごとに目標（1日の目標×その月の日数）が違うので、棒ごとの段付きの線にする
+    const half = (slotPx - barW) / 2;
+    let dPath = '';
+    goalSteps.forEach((g, i) => {
+      if(!(g > 0)) return;
+      const gy = (H - padB - (g / maxV) * (H - padT - padB)).toFixed(1);
+      const xs = Math.max(padL, i * slotPx + padL - half);
+      const xe = Math.min(barsRightEdge, i * slotPx + padL + barW + half);
+      dPath += (dPath && goalSteps[i-1] > 0 ? ` L${xs.toFixed(1)},${gy}` : ` M${xs.toFixed(1)},${gy}`) + ` L${xe.toFixed(1)},${gy}`;
+    });
+    if(dPath) goalLine = `<path class="chart-goal-step" d="${dPath.trim()}" fill="none" stroke="var(--danger)" stroke-width="1"></path>`;
+  } else if(goalLineValue){
     const gy = H - padB - (goalLineValue / maxV) * (H - padT - padB);
     goalLine = `<line class="chart-goal-line" x1="${padL}" y1="${gy.toFixed(1)}" x2="${barsRightEdge.toFixed(1)}" y2="${gy.toFixed(1)}" stroke="var(--danger)" stroke-width="1"></line>`;
   }
@@ -1331,7 +1344,7 @@ function renderMonthlyChart(){
   const monthOverDays = allMonths.map(m => m.overDays);
   const monthAvgs = allMonths.map(m => m.avg);
   const monthTargets = allMonths.map(m => m.monthTarget);
-  drawSimpleBarChart(el, months, monthLabels, undefined, undefined, monthThresholds, undefined, costPerCig > 0 ? monthCosts : undefined, { value: '月間合計', cost: '月間支出', period: '期間', overDays: '超過日数', avg: '月間平均' }, goal > 0 ? monthOverDays : undefined, monthAvgs, monthTargets, pickCrown(allMonths));
+  drawSimpleBarChart(el, months, monthLabels, undefined, undefined, monthThresholds, goal > 0 ? monthThresholds : undefined, costPerCig > 0 ? monthCosts : undefined, { value: '月間合計', cost: '月間支出', period: '期間', overDays: '超過日数', avg: '月間平均' }, goal > 0 ? monthOverDays : undefined, monthAvgs, monthTargets, pickCrown(allMonths));
 }
 
 function computeStreaks(){
