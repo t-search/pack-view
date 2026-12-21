@@ -1,4 +1,4 @@
-const CACHE = 'packview-v247';
+const CACHE = 'packview-v248';
 const ASSETS = ['./', './index.html', './manifest.json', './icon.png'];
 
 self.addEventListener('install', (e) => {

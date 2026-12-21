@@ -505,7 +505,7 @@
       <div class="section-title" style="margin:0 0 10px;font-size:16px;">Pack View ガイド</div>
       <div id="guideList"></div>
       <a class="brand-logo" id="brandLogoBtn" href="https://t-search.github.io/" target="_blank" rel="noopener" aria-label="T-SEARCH のホームページを開く"><span class="bl-row"><span class="bl-t">T</span><span class="bl-s">-SEARCH</span></span></a>
-      <div class="app-ver">ver 2026.12.17</div>
+      <div class="app-ver">ver 2026.12.21</div>
     </section>
   </main>
 
@@ -1933,7 +1933,7 @@ document.getElementById('backupExportBtn').addEventListener('click', async ()=>{
   const markBackup = () => { data.lastBackup = stamp; saveData(); renderSettings(); };
   const json = JSON.stringify(Object.assign({}, data, { lastBackup: stamp }), null, 2);
   const now = new Date();
-  const fname = `packview_backup_${now.getFullYear()}${pad(now.getMonth()+1)}${pad(now.getDate())}.json`;
+  const fname = 'packview_backup.json';   // 日付なしの決まった名前（2026-12-21）。同じ場所に保存すれば上書きで済む
   const file = new File([json], fname, { type: 'application/json' });
 
   // iOS Safari: share the file directly (skips the document-preview screen)
