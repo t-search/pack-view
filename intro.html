@@ -36,7 +36,7 @@ h2{font-size:20px;margin:36px 0 6px}
 .sanote p{margin:0 0 8px}
 .sanote[hidden]{display:none}
 .sabtn{font:inherit;font-weight:700;padding:10px 16px;border-radius:12px;border:0;background:var(--cta);color:#1a1205;cursor:pointer}
-.sadone{margin-left:10px;color:var(--sub);font-weight:700}
+.sadone{margin-left:10px;font-size:13px;white-space:nowrap;color:var(--sub);font-weight:700}
 .btn{display:block;text-align:center;text-decoration:none;font-weight:800;font-size:clamp(17px,4.6vw,22px);padding:18px 20px;border-radius:16px;background:var(--cta);color:#1a1205;box-shadow:0 6px 18px rgba(245,158,11,.42);letter-spacing:.02em}
 .btn:active{transform:translateY(1px);box-shadow:0 3px 10px rgba(245,158,11,.4)}
 .btn.sub{background:var(--cta);color:#1a1205;border:none;font-weight:800;font-size:clamp(17px,4.6vw,22px)}
@@ -204,14 +204,17 @@ footer a{color:var(--sub);margin:0 8px}
 
 <!-- ホーム画面のアプリの中でこのページを開いているときだけ出す案内 -->
 <div class="sanote" id="saNote" hidden>
-  <p><b>いまはホーム画面のアプリの中で、このページを開いています。</b>この画面からはホーム画面に追加できません。</p>
-  <p>下のボタンでこのページのアドレスをコピーし、iPhone は Safari、Android は Chrome のアドレス欄に貼り付けて開いてから、追加してください。</p>
-  <button type="button" class="sabtn" id="saCopy">このページのアドレスをコピー</button>
+  <p><b>この画面からは追加できません。</b></p>
+  <div class="step"><span class="stn">1</span>アプリのアドレスをコピーして開く</div>
+  <p>iPhone は Safari、Android は Chrome のアドレス欄に貼り付けて開いてください。</p>
+  <button type="button" class="sabtn" id="saCopy">アプリのアドレスをコピー</button>
   <span class="sadone" id="saDone" hidden>コピーしました</span>
 </div>
 
+<div id="stepOpen">
 <div class="step"><span class="stn">1</span>下のボタンでアプリを開く</div>
 <a class="btn" href="./index.html?from=intro">アプリを開く</a>
+</div>
 <div class="step" style="margin-top:22px"><span class="stn">2</span>開いた画面でホーム画面に追加</div>
 <div class="tabs" role="tablist">
   <button class="tab" role="tab" aria-selected="true" data-p="p-ios">iPhone</button>
@@ -245,7 +248,7 @@ footer a{color:var(--sub);margin:0 8px}
 
 <footer>
   <a href="tokushoho.html">特定商取引法に基づく表記</a><a href="terms.html">利用規約・プライバシー</a>
-  <p>© T-search<span class="ver">ver 2026.12.17</span></p>
+  <p>© T-search<span class="ver">ver 2026.12.25</span></p>
 </footer>
 
 </main>
@@ -384,7 +387,8 @@ footer a{color:var(--sub);margin:0 8px}
   try{ sa = (window.navigator.standalone===true) || window.matchMedia('(display-mode: standalone)').matches || window.matchMedia('(display-mode: fullscreen)').matches; }catch(e){}
   var box=document.getElementById('saNote'); if(!box||!sa) return;
   box.hidden=false;
-  var url=location.origin+location.pathname;
+  document.getElementById('stepOpen').hidden=true; /* ここから開いても追加できないので隠す */
+  var url=new URL('./',location.href).href; /* 紹介ページではなくアプリのアドレス */
   document.getElementById('saCopy').addEventListener('click',function(){
     var done=function(){ document.getElementById('saDone').hidden=false; };
     if(navigator.clipboard && navigator.clipboard.writeText){ navigator.clipboard.writeText(url).then(done,function(){ window.prompt('このアドレスをコピーしてください',url); }); }
