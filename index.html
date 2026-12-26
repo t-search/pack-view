@@ -303,6 +303,13 @@
   }
   .modal .btns .cancel{background:var(--card2);color:var(--text-card);}
   .modal .btns .save{background:var(--accent);color:#08202f;}
+  .miss-row{display:flex;align-items:center;justify-content:center;gap:22px;margin:18px 0 10px;}
+  .miss-adj{width:48px;height:48px;border-radius:50%;border:1px solid var(--border);background:var(--card2);font-size:26px;font-weight:700;line-height:1;padding:0;touch-action:manipulation;}
+  .modal .miss-adj{color:var(--warn);}
+  .miss-num{font-size:44px;font-weight:700;line-height:1;min-width:96px;text-align:center;}
+  .miss-num small{font-size:18px;margin-left:4px;}
+  .miss-result{text-align:center;font-size:16px;margin-bottom:18px;}
+  .modal .miss-result b{color:var(--warn);font-size:20px;}
   .intro-body{font-size:15px;line-height:1.75;color:var(--text-card);margin-bottom:16px;white-space:pre-wrap;}
   .close-x{position:absolute;top:16px;right:16px;background:none;border:none;color:var(--sub);font-size:20px;}
 </style>
@@ -505,7 +512,7 @@
       <div class="section-title" style="margin:0 0 10px;font-size:16px;">Pack View ガイド</div>
       <div id="guideList"></div>
       <a class="brand-logo" id="brandLogoBtn" href="https://t-search.github.io/" target="_blank" rel="noopener" aria-label="T-SEARCH のホームページを開く"><span class="bl-row"><span class="bl-t">T</span><span class="bl-s">-SEARCH</span></span></a>
-      <div class="app-ver">ver 2026.12.21c</div>
+      <div class="app-ver">ver 2026.12.26</div>
     </section>
   </main>
 
@@ -556,6 +563,33 @@
     <div class="btns">
       <button class="cancel" id="startModalCancel">キャンセル</button>
       <button class="save" id="startModalSave">START</button>
+    </div>
+  </div>
+</div>
+
+<!-- RESETの数字が前日の終わりの残数と合わないときの確認 -->
+<div class="modal-bg" id="missModalBg">
+  <div class="modal">
+    <div style="font-size:17px;font-weight:700;line-height:1.6;">残数が合いません<br>昨日の記録を修正しますか？</div>
+    <div class="miss-row">
+      <button type="button" class="miss-adj" id="missDec" aria-label="1本減らす">−</button>
+      <div class="miss-num"><span id="missNum">0</span><small>本</small></div>
+      <button type="button" class="miss-adj" id="missInc" aria-label="1本増やす">＋</button>
+    </div>
+    <div class="miss-result">昨日　<span id="missFrom">0</span>本 → <b id="missTo">0本</b></div>
+    <div class="btns">
+      <button class="cancel" id="missNo">修正しない</button>
+      <button class="save" id="missYes">修正する</button>
+    </div>
+  </div>
+</div>
+
+<!-- 丸2日以上記録がないときは、どの日の分か分からないのでお知らせだけ -->
+<div class="modal-bg" id="gapNoticeBg">
+  <div class="modal">
+    <div style="font-size:17px;font-weight:700;line-height:1.6;margin-bottom:18px;">残数が合いません<br>カレンダーで記録を修正してください</div>
+    <div class="btns">
+      <button class="save" id="gapNoticeClose">OK</button>
     </div>
   </div>
 </div>
@@ -970,7 +1004,80 @@ document.getElementById('startModalSave').addEventListener('click', ()=>{
   closeStartModal();
   renderHome();
   if(document.getElementById('view-cal').classList.contains('active')) renderCalendar();
+  checkMissed(todayCount, newRemain);
 });
+
+/* ---------- 前日の記録し忘れの確認 (RESETのSTARTを押したとき) ----------
+   前日の終わりの残数 −(今日の本数＋手元の残数) が 0 でなければ、その差を前日の記録し忘れとして提案する。
+   箱をまたぐと残数は1箱の本数ごとに一巡するので、1箱の本数で割った余りで比べる。
+   今日の記録に付ける任意の項目: baseRemain=前日を直したあとの前日の終わりの残数 / missSkip=「修正しない」とした差 */
+function yesterdayKey(){ const d = effectiveNow(); d.setDate(d.getDate() - 1); return dateKey(d); }
+function modPack(n){ const p = data.packSize; return ((n % p) + p) % p; }
+// 残数が残っている、いちばん新しい過去の日
+function lastRemainKey(){
+  const tKey = todayKey();
+  return Object.keys(data.days).filter(k => k < tKey && data.days[k].currentRemaining !== null && data.days[k].currentRemaining !== undefined).sort().pop();
+}
+function isLongGap(){ const d2 = effectiveNow(); d2.setDate(d2.getDate() - 2); return lastRemainKey() < dateKey(d2); }
+function getBaseRemain(){
+  const today = ensureToday();
+  if(typeof today.baseRemain === 'number') return today.baseRemain;
+  const tKey = todayKey();
+  const past = Object.keys(data.days).filter(k => k < tKey).sort();
+  const ref = lastRemainKey();
+  if(!ref) return null; // 初めて使うとき
+  // 残数を持たない日(カレンダーで本数だけ入れた日)の本数は、吸った分として引く
+  return past.filter(k => k > ref).reduce((n, k) => n - (data.days[k].count || 0), data.days[ref].currentRemaining);
+}
+let missState = null;
+function checkMissed(todayCount, remain){
+  const base = getBaseRemain();
+  if(base === null) return;
+  const miss = modPack(base - todayCount - remain);
+  if(miss === 0 || miss === ensureToday().missSkip) return;
+  if(isLongGap()){ // 丸2日以上記録がないときは、昨日の分と言えないのでお知らせだけ
+    ensureToday().missSkip = miss; // 同じ数字では今日はもう出さない
+    saveData();
+    document.getElementById('gapNoticeBg').classList.add('show');
+    return;
+  }
+  const key = yesterdayKey();
+  const rec = data.days[key];
+  missState = { key: key, base: base, miss: miss, n: miss, from: (rec && rec.count) || 0 };
+  renderMissModal();
+  document.getElementById('missModalBg').classList.add('show');
+}
+function renderMissModal(){
+  document.getElementById('missNum').textContent = missState.n;
+  document.getElementById('missFrom').textContent = missState.from;
+  document.getElementById('missTo').textContent = (missState.from + missState.n) + '本';
+}
+function closeMissModal(fix){
+  document.getElementById('missModalBg').classList.remove('show');
+  if(!missState) return;
+  const m = missState; missState = null;
+  const today = ensureToday();
+  if(fix){
+    let rec = data.days[m.key];
+    if(!rec){
+      rec = { count: null, taps: [], startRemaining: null, currentRemaining: null, packHistory: [], activePackTaps: 0, memo: '' };
+      data.days[m.key] = rec;
+    }
+    rec.count = m.from + m.n;
+    today.baseRemain = m.base - m.n;
+    today.missSkip = modPack(m.miss - m.n);
+  } else {
+    today.missSkip = m.miss;
+  }
+  saveData();
+  renderHome();
+  if(document.getElementById('view-cal').classList.contains('active')) renderCalendar();
+}
+document.getElementById('missDec').addEventListener('click', ()=>{ if(missState && missState.n > 1){ missState.n--; renderMissModal(); } });
+document.getElementById('missInc').addEventListener('click', ()=>{ if(missState && missState.n < 99){ missState.n++; renderMissModal(); } });
+document.getElementById('missNo').addEventListener('click', ()=> closeMissModal(false));
+document.getElementById('gapNoticeClose').addEventListener('click', ()=> document.getElementById('gapNoticeBg').classList.remove('show'));
+document.getElementById('missYes').addEventListener('click', ()=> closeMissModal(true));
 
 /* ---------- CALENDAR ---------- */
 let calDate = effectiveNow();
@@ -1480,6 +1587,16 @@ document.getElementById('dayCountSave').addEventListener('click', ()=>{
   } else {
     const raw = document.getElementById('dayCountInput').value;
     const isBlank = raw.trim() === '';
+    // 昨日の本数をここで直したら、その分を引いておく(あとのRESETで同じ分を二重に提案しないため)
+    if(currentModalDayKey === yesterdayKey()){
+      const old = data.days[currentModalDayKey];
+      const today = ensureToday();
+      const v = parseInt(raw, 10);
+      const delta = (isNaN(v) ? 0 : Math.max(v, 0)) - ((old && old.count) || 0);
+      const live = typeof today.baseRemain !== 'number' && (!old || old.currentRemaining === null || old.currentRemaining === undefined);
+      const base = getBaseRemain();
+      if(delta !== 0 && !live && base !== null) today.baseRemain = base - delta;
+    }
     if(isBlank && memoVal.trim() === ''){
       // nothing recorded for this day: clear it entirely so the calendar shows blank
       delete data.days[currentModalDayKey];
@@ -2110,7 +2227,7 @@ setInterval(updateHeaderClock, 1000);
 const INTRO_PAGES = [
   { t: 'ようこそ', b: 'Pack View は Pack（タバコパック）とView（見る）をコンセプトに、パック内の残り本数を確認しながら 喫煙本数を記録するアプリです。\n\n最初の設定後Pack Viewはスタートします。' },
   { t: '最初の設定', b: '① 設定で以下の4項目を入力してください。\n・1日の開始時間\n・1パックあたりの本数\n・1パックあたりの価格（円）\n・1日の目標本数\n\n② ホームの[[rst]]をタップ、「本日の喫煙本数」と「パック内残数」を入力し[[st]]をタップしてください。' },
-  { t: 'ホーム', ic: '●', b: 'ホーム画面は上から、パックパネル、カウンターパネル、last tapパネルの順に並んでいます。\n\n① パックパネル\n・[[b]]  パック内残数のイメージ表示\n・[[r]]  パック内喫煙本数のイメージ表示\n・[[rs]]  パック内喫煙本数\n・[[bs]]  パック内残数\n・[[p]][[m]]  [[bs]] の表示が実際と違っている場合に修正できます。\n・パック内残数が0になると、[[b]] は1パックあたりの本数として表示され、[[rs]] が1つ追加されます。\n\n② カウンターパネル\n・[[big]]  タップすると中央に表示される喫煙本数が加算され、パックパネルの[[b]]が[[r]]に変化します。\n・[[m]]  [[big]]の誤タップを取り消します。\n・[[rst]]  本日の喫煙本数とパック内残数を修正し、パックパネルにも反映されます。\n\n③ last tapパネル\n・時刻  基本的には[[big]]を最後にタップした時刻です。[[p]][[m]][[rst]]の操作でも更新されます。\n・経過時間  その時刻からの経過時間です。\n・履歴（プレミアム機能）  タップすると前日からの履歴が表示され、再タップで元に戻ります。' },
+  { t: 'ホーム', ic: '●', b: 'ホーム画面は上から、パックパネル、カウンターパネル、last tapパネルの順に並んでいます。\n\n① パックパネル\n・[[b]]  パック内残数のイメージ表示\n・[[r]]  パック内喫煙本数のイメージ表示\n・[[rs]]  パック内喫煙本数\n・[[bs]]  パック内残数\n・[[p]][[m]]  [[bs]] の表示が実際と違っている場合に修正できます。\n・パック内残数が0になると、[[b]] は1パックあたりの本数として表示され、[[rs]] が1つ追加されます。\n\n② カウンターパネル\n・[[big]]  タップすると中央に表示される喫煙本数が加算され、パックパネルの[[b]]が[[r]]に変化します。\n・[[m]]  [[big]]の誤タップを取り消します。\n・[[rst]]  本日の喫煙本数とパック内残数を修正し、パックパネルにも反映されます。前日に記録忘れがあった場合には修正を提案します。\n\n③ last tapパネル\n・時刻  基本的には[[big]]を最後にタップした時刻です。[[p]][[m]][[rst]]の操作でも更新されます。\n・経過時間  その時刻からの経過時間です。\n・履歴（プレミアム機能）  タップすると前日からの履歴が表示され、再タップで元に戻ります。' },
   { t: 'カレンダー', ic: '▦', b: 'カレンダーでは今月の喫煙状況、月間記録、喫煙本数グラフなどを確認することができます。\n\n・日付には該当日の喫煙本数が表示されます。目標本数を超過した日は赤で表示されます。\n・日付をタップすると該当日の喫煙本数とメモを編集できます。（本日以降はメモのみ編集できます）\n・カレンダーをスワイプすると表示月が変わります。[[td]]で今月が表示されます。' },
   { t: '統計（プレミアム機能）', ic: 'Σ', b: '統計ではサマリー、週間・月間の喫煙本数グラフ（スクロールすると過去データも確認でき、各最小平均には王冠が表示されます）、記録などを確認することができます。' },
   { t: 'メモ', ic: '✎', b: 'メモはカレンダーメモとプライベートメモをタップで切替えて使用できます。\n\n・カレンダーメモ  カレンダーの各日付メモの一覧です。タップすると編集、削除できます。\n・プライベートメモ  [[mp]]で新規書込みできます。[[hd]]をドラッグすると並べ替えできます。' },
